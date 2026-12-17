@@ -1,0 +1,4 @@
+export default [{ignores:['node_modules/**','dist/**','coverage/**']},{
+  files:['**/*.js'],languageOptions:{ecmaVersion:'latest',sourceType:'module',globals:Object.fromEntries(['process','console','Buffer','fetch','AbortSignal','Response','URL','setTimeout','clearTimeout'].map(n=>[n,'readonly']))},
+  rules:{'no-undef':'error','no-unused-vars':['error',{argsIgnorePattern:'^_',caughtErrorsIgnorePattern:'^_'}],'no-unreachable':'error','no-constant-binary-expression':'error'}
+},{files:['web/**/*.jsx'],languageOptions:{ecmaVersion:'latest',sourceType:'module',parserOptions:{ecmaFeatures:{jsx:true}},globals:{document:'readonly',fetch:'readonly',crypto:'readonly',navigator:'readonly',setTimeout:'readonly',clearTimeout:'readonly'}},rules:{'no-unreachable':'error','no-constant-binary-expression':'error'}}];

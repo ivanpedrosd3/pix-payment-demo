@@ -1,0 +1,30 @@
+services:
+  db:
+    image: mysql:8.4
+    environment:
+      MYSQL_DATABASE: pix_demo_test
+      MYSQL_USER: demo
+      MYSQL_PASSWORD: local-test-fixture-password
+      MYSQL_ROOT_PASSWORD: local-test-fixture-root-password
+    tmpfs: [/var/lib/mysql]
+    healthcheck:
+      test: ["CMD-SHELL","mysqladmin ping -h 127.0.0.1 --silent"]
+      interval: 3s
+      timeout: 5s
+      retries: 40
+  validation:
+    build:
+      context: .
+      dockerfile: Dockerfile.validation
+    environment:
+      PROVIDER_MODE: MOCK
+      DEMO_API_KEY: local-test-fixture-api-key
+      MOCK_WEBHOOK_SECRET: local-test-fixture-webhook-secret
+      DB_HOST: db
+      DB_NAME: pix_demo_test
+      DB_USER: demo
+      DB_PASSWORD: local-test-fixture-password
+      PORT: "3000"
+      HOST: 127.0.0.1
+    depends_on:
+      db: {condition: service_healthy}

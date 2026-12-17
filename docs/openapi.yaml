@@ -1,0 +1,120 @@
+openapi: 3.1.0
+info:
+  title: Pix Payment Integration Demo
+  version: 0.1.0
+  description: Local MOCK-only checkout; no money is transferred.
+servers:
+  - url: http://127.0.0.1:3001
+security:
+  - bearerAuth: []
+paths:
+  /health/live:
+    get:
+      security: []
+      responses:
+        '200': {description: Alive}
+  /health/ready:
+    get:
+      security: []
+      responses:
+        '200': {description: Ready}
+        '503': {description: Dependency unavailable}
+  /api/v1/catalog:
+    get:
+      responses:
+        '200': {description: Server-owned fictional catalog}
+        '401': {description: Unauthorized}
+  /api/v1/checkout:
+    post:
+      parameters:
+        - {in: header, name: Idempotency-Key, required: true, schema: {type: string, maxLength: 128}}
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              additionalProperties: false
+              required: [sku, quantity]
+              properties:
+                sku: {const: demo-item}
+                quantity: {type: integer, minimum: 1, maximum: 5}
+      responses:
+        '202': {description: Created or existing payment intent}
+        '400': {description: Invalid checkout}
+        '401': {description: Unauthorized}
+        '409': {description: Idempotency conflict}
+  /api/v1/orders/{id}:
+    parameters:
+      - {in: path, name: id, required: true, schema: {type: string, format: uuid}}
+    get:
+      responses:
+        '200': {description: Order, payment status, simulated QR when pending}
+        '401': {description: Unauthorized}
+        '404': {description: Missing order}
+  /api/v1/orders/{id}/events:
+    parameters:
+      - {in: path, name: id, required: true, schema: {type: string, format: uuid}}
+      - {in: query, name: limit, schema: {type: integer, minimum: 1, maximum: 100}}
+      - {in: query, name: offset, schema: {type: integer, minimum: 0}}
+    get:
+      responses:
+        '200': {description: Payment event history}
+        '401': {description: Unauthorized}
+        '404': {description: Missing order}
+  /api/v1/orders/{id}/reconcile:
+    parameters:
+      - {in: path, name: id, required: true, schema: {type: string, format: uuid}}
+    post:
+      responses:
+        '202': {description: Reconciliation scheduling result}
+        '401': {description: Unauthorized}
+  /api/v1/mock/payments/{id}/actions:
+    parameters:
+      - {in: path, name: id, required: true, schema: {type: string, format: uuid}}
+    post:
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              additionalProperties: false
+              required: [action, notify]
+              properties:
+                action: {enum: [APPROVE, EXPIRE, FAIL]}
+                notify: {type: boolean}
+      responses:
+        '202': {description: Independent mock action performed}
+        '401': {description: Unauthorized}
+        '409': {description: Payment not ready or terminal conflict}
+  /webhooks/mock:
+    post:
+      security: []
+      parameters:
+        - {in: header, name: X-Mock-Signature, required: true, schema: {type: string}}
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              additionalProperties: false
+              required: [eventId, providerId, type]
+              properties:
+                eventId: {type: string}
+                providerId: {type: string}
+                type: {const: payment.changed}
+      responses:
+        '200': {description: Signed signal persisted or already received}
+        '400': {description: Invalid event}
+        '403': {description: Invalid signature}
+        '503': {description: Persistence unavailable}
+  /webhooks/mercadopago:
+    post:
+      security: []
+      responses:
+        '404': {description: External mode deliberately disabled}
+components:
+  securitySchemes:
+    bearerAuth: {type: http, scheme: bearer}

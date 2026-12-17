@@ -1,0 +1,10 @@
+{
+  "name": "pix-demo-accessibility-qa",
+  "version": "0.1.0",
+  "private": true,
+  "type": "module",
+  "devDependencies": {
+    "axe-core": "4.14.1",
+    "playwright": "1.66.0"
+  }
+}
